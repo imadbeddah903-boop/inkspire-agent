@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
+type Provider = { id: string; name: string; configured: boolean };
 
 const suggestions = [
   { icon: "✳", title: "Think through an idea", prompt: "Help me develop and evaluate a new project idea. Start by asking what problem it solves." },
@@ -17,6 +18,22 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [providers, setProviders] = useState<Provider[]>([]);
+
+  useEffect(() => {
+    fetch("/api/providers")
+      .then((response) => response.json())
+      .then((data) => setProviders(Array.isArray(data.providers) ? data.providers : []))
+      .catch(() => setProviders([]));
+  }, []);
+
+  function showProviders() {
+    if (!providers.length) {
+      setError("Provider status is unavailable. Please check the server.");
+      return;
+    }
+    setError("Provider status — " + providers.map((provider) => provider.name + ": " + (provider.configured ? "API key configured" : "not configured")).join(" · "));
+  }
 
   async function sendMessage(value?: string) {
     const text = (value ?? message).trim();
